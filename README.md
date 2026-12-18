@@ -1,31 +1,36 @@
 # ClickFix
 
-Ứng dụng Windows nhỏ gọn giúp giảm lỗi bấm chuột trái một lần nhưng máy nhận hai lần. Giao diện tiếng Việt, chạy trực tiếp, không cần cài đặt hay kết nối mạng.
+ClickFix is a portable Windows utility that filters accidental double-clicks from a bouncing left mouse button. It runs offline and requires no installation.
 
-## Sử dụng
+## Quick start
 
-1. Thoát MouseFix, MouseFix40 hoặc MouseFix100 nếu đang chạy. Mở `ClickFix.exe` trên Windows 10/11 có .NET Framework 4.8. Nếu chưa có cấu hình riêng, ClickFix sẽ dùng ngưỡng đã lưu của MouseFix.
-2. Bấm chậm 20 lần vào **Bấm thử** và so sánh số lần nhận được. Thử cả thao tác nhấp đúp trong File Explorer.
-3. Mặc định là **100 ms**. Giảm từng 5 ms nếu mất lần nhấp chủ động. Tăng nhẹ nếu vẫn nhận lặp. Có thể nhập từ 10 đến 250 ms và nhấn Enter.
-4. Thu nhỏ để chạy nền. Nhấp phải biểu tượng trong khay hệ thống để mở lại hoặc thoát. Nút × dừng ứng dụng. Ứng dụng không tự chạy khi đăng nhập.
+1. Exit MouseFix, MouseFix40 or MouseFix100 if running. Open `ClickFix.exe` on Windows 10 or 11 with .NET Framework 4.8. If ClickFix has no saved setting, it uses your previous MouseFix setting when available.
+2. Click **Test clicks** slowly 20 times. Compare the registered count with your physical clicks, then try a deliberate double-click in File Explorer.
+3. Start at **100 ms**. If ClickFix blocks intentional double-clicks, lower the debounce time in 5 ms steps. If accidental clicks still get through, raise it slightly. You can enter any value from 10 to 250 ms and press Enter.
+4. Minimize the window to keep filtering in the background. Right-click the system tray icon to reopen ClickFix or exit. Closing the window exits the app. ClickFix does not start automatically at sign-in.
 
-## Cách hoạt động và giới hạn
+## How it works
 
-ClickFix dùng Windows WH_MOUSE_LL trong phiên người dùng. Nếu lần nhấn trái tiếp theo cách lần nhả trước ít hơn ngưỡng và tọa độ lệch tối đa 4 pixel trên mỗi trục, ứng dụng chặn cả nhấn và nhả tương ứng. Tín hiệu có cờ injected được bỏ qua.
+ClickFix uses the Windows `WH_MOUSE_LL` hook in your session. It blocks a left-button press and its matching release when both conditions hold.
 
-Bộ lọc áp dụng chung cho các chuột. Một lần nhấn nhanh có chủ ý, kể cả khi bắt đầu kéo, cũng có thể bị chặn. Dùng **Tạm dừng** khi cần nhấp nhanh. Ứng dụng không sửa công tắc hỏng hoặc lỗi tự nhả khi đang kéo. Một số trò chơi dùng Raw Input có thể không chịu tác động của bộ lọc.
+- The press occurs less than the configured time after the previous accepted release.
+- The pointer has moved no more than four pixels along either axis since that release.
 
-Chỉ ngưỡng được lưu tại `%LOCALAPPDATA%\ClickFix\delay.txt`. Tọa độ và thời điểm dùng để so sánh nằm trong bộ nhớ. Không ghi lịch sử nhấp hoặc gửi dữ liệu đi. Để gỡ, thoát ứng dụng và xóa tệp chạy cùng tệp cấu hình nếu muốn.
+ClickFix ignores injected events. All connected mice share the same filter. A fast intentional press, including the start of a drag, may be blocked. Select **Pause** when you need rapid clicks. ClickFix cannot repair a worn switch or prevent a premature release during a drag. Games using Raw Input may bypass the filter.
 
-## Biên dịch và kiểm thử
+## Privacy and removal
 
-Trong PowerShell ở thư mục gốc trên Windows có .NET Framework 4.8, chạy
+ClickFix saves only the debounce time in `%LOCALAPPDATA%\ClickFix\delay.txt`. It keeps the coordinates and timing needed for comparison in memory. It does not log click history or send data over the network. To remove ClickFix, exit the app and delete the executable and, optionally, the settings file.
+
+## Build and test
+
+Run these commands in PowerShell from the repository root on Windows with .NET Framework 4.8.
 
 ```powershell
 .\build.cmd
 .\bin\ClickFix.exe
 ```
 
-Script dùng trình biên dịch C# của .NET Framework, chạy kiểm thử logic trong Tests.cs trước khi tạo bản chạy. Không cần NuGet. GitHub Actions kiểm thử và đóng gói tệp chạy cho mỗi push hoặc pull request.
+The build script uses the .NET Framework C# compiler and runs the filter tests in `Tests.cs` before building the executable. No NuGet packages are required. GitHub Actions runs the tests and uploads the executable on each push and pull request.
 
-Trước khi phát hành, thử nhấn đơn, nhấp đúp, kéo thả, tạm dừng, thu nhỏ và mở lại từ khay hệ thống. Kiểm tra ngưỡng sau khi thoát và khởi động lại. Bản build mặc định chưa ký số.
+Before releasing, check single clicks, double-clicks, dragging, pausing and restoring from the tray. Restart the app to verify that the debounce time persists. The default build is unsigned.

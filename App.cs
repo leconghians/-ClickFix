@@ -68,10 +68,10 @@ sealed class Dashboard : Form
         Controls.Add(toggle);
         var state = Caption("",26,62,390,10);
         Action refresh = delegate {
-            toggle.Text = filter.Enabled ? "Tạm dừng" : "Bật bộ lọc";
+            toggle.Text = filter.Enabled ? "Pause" : "Enable filter";
             toggle.BackColor = filter.Enabled ? Color.Teal : Color.SlateGray;
-            state.Text = filter.Enabled ? "●  Đang lọc nút chuột trái" : "○  Đã tạm dừng";
-            tray.Text = "ClickFix  •  " + (filter.Enabled ? filter.Delay + " ms" : "Tạm dừng");
+            state.Text = filter.Enabled ? "●  Left-click filter active" : "○  Paused";
+            tray.Text = "ClickFix  •  " + (filter.Enabled ? filter.Delay + " ms" : "Paused");
         };
         toggle.Click += delegate { filter.Enabled = !filter.Enabled; refresh(); };
         try {
@@ -81,37 +81,37 @@ sealed class Dashboard : Form
             if (File.Exists(source) && int.TryParse(File.ReadAllText(source),out value)
                 && value>=10 && value<=250) filter.Delay=value;
         } catch (IOException) {} catch (UnauthorizedAccessException) {}
-        Caption("Ngưỡng lọc (ms)",26,110,235,13);
+        Caption("Debounce time (ms)",26,110,235,13);
         var delay = new NumericUpDown { Minimum=10, Maximum=250, Increment=5,
             Value=filter.Delay, Bounds=new Rectangle(312,111,100,32), Font=new Font("Segoe UI",12) };
         Controls.Add(delay);
-        var hint = Caption("Nếu khó nhấp đúp, hãy giảm ngưỡng từng 5 ms.",26,154,390,10);
+        var hint = Caption("If double-clicks are missed, lower the time by 5 ms.",26,154,390,10);
         delay.ValueChanged += delegate {
             filter.Delay=(int)delay.Value;
             refresh();
             try {
                 Directory.CreateDirectory(Path.GetDirectoryName(settings));
                 File.WriteAllText(settings,filter.Delay.ToString());
-                hint.Text="Đã lưu ngưỡng cho lần mở sau.";
+                hint.Text="Debounce time saved.";
             } catch (Exception ex) {
                 if (!(ex is IOException || ex is UnauthorizedAccessException)) throw;
-                hint.Text="Không lưu được. Ngưỡng chỉ áp dụng cho phiên này.";
+                hint.Text="Could not save. This setting applies only to this session.";
             }
         };
         var stats=Caption("",26,204,390,13);
         timer.Interval=250;
-        timer.Tick += delegate { stats.Text="Đã chặn trong phiên này    " + filter.Blocked; };
-        var test=new Button { Text="Bấm thử   ·   0", Bounds=new Rectangle(26,254,386,44) };
+        timer.Tick += delegate { stats.Text="Clicks blocked this session    " + filter.Blocked; };
+        var test=new Button { Text="Test clicks   ·   0", Bounds=new Rectangle(26,254,386,44) };
         int clicks=0;
-        test.Click += delegate { test.Text="Số lần nhận được   ·   " + (++clicks); };
+        test.Click += delegate { test.Text="Clicks registered   ·   " + (++clicks); };
         Controls.Add(test);
-        Caption("Thu nhỏ để chạy ở khay hệ thống. Bấm × để thoát.",26,314,400,9);
+        Caption("Minimize to the system tray. Click × to exit.",26,314,400,9);
         Resize += delegate { if (WindowState==FormWindowState.Minimized) Hide(); };
         tray.Icon=Icon;
         tray.DoubleClick += delegate { RestoreWindow(); };
         var menu=new ContextMenuStrip();
-        menu.Items.Add("Mở ClickFix",null,delegate { RestoreWindow(); });
-        menu.Items.Add("Thoát",null,delegate { Close(); });
+        menu.Items.Add("Open ClickFix",null,delegate { RestoreWindow(); });
+        menu.Items.Add("Exit",null,delegate { Close(); });
         tray.ContextMenuStrip=menu;
         refresh();
     }
@@ -121,7 +121,7 @@ sealed class Dashboard : Form
         base.OnShown(e);
         hook=SetWindowsHookEx(14,callback,GetModuleHandle(null),0);
         if (hook==IntPtr.Zero) {
-            MessageBox.Show("Không bật được bộ lọc. Mã lỗi " + Marshal.GetLastWin32Error());
+            MessageBox.Show("Could not enable the filter. Windows error " + Marshal.GetLastWin32Error());
             Close();
             return;
         }
@@ -143,10 +143,10 @@ sealed class Dashboard : Form
         bool first;
         using (var mutex=new Mutex(true,@"Local\ClickFix.Dashboard",out first))
         {
-            if (!first) { MessageBox.Show("ClickFix đang chạy. Hãy mở từ khay hệ thống."); return; }
+            if (!first) { MessageBox.Show("ClickFix is already running. Open it from the system tray."); return; }
             foreach (var name in new[]{"MouseFix","MouseFix40","MouseFix100"})
                 if (System.Diagnostics.Process.GetProcessesByName(name).Length>0) {
-                    MessageBox.Show("Hãy thoát " + name + " ở khay hệ thống rồi mở lại ClickFix.");
+                    MessageBox.Show("Exit " + name + " from the system tray, then reopen ClickFix.");
                     return;
                 }
             Application.Run(new Dashboard());
