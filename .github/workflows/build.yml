@@ -11,5 +11,5 @@ jobs:
         shell: cmd
       - uses: actions/upload-artifact@v4
         with:
-          name: MouseFix-Windows
-          path: bin/MouseFix.exe
+          name: ClickFix-Windows
+          path: bin/ClickFix.exe

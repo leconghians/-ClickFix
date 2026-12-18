@@ -18,7 +18,7 @@ sealed class Dashboard : Form
     readonly NotifyIcon tray = new NotifyIcon();
     readonly MouseProc callback;
     readonly string settings = Path.Combine(Environment.GetFolderPath(
-        Environment.SpecialFolder.LocalApplicationData), "MouseFix", "delay.txt");
+        Environment.SpecialFolder.LocalApplicationData), "ClickFix", "delay.txt");
     IntPtr hook;
     readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
 
@@ -51,7 +51,7 @@ sealed class Dashboard : Form
     public Dashboard()
     {
         callback = OnMouse;
-        Text = "MouseFix";
+        Text = "ClickFix";
         Font = new Font("Segoe UI",10);
         AutoScaleDimensions = new SizeF(96,96);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -62,7 +62,7 @@ sealed class Dashboard : Form
         StartPosition = FormStartPosition.CenterScreen;
         MaximizeBox = false;
         Icon = SystemIcons.Application;
-        Caption("MouseFix",24,16,210,21);
+        Caption("ClickFix",24,16,210,21);
         var toggle = new Button { Bounds=new Rectangle(272,20,144,36),
             FlatStyle=FlatStyle.Flat, ForeColor=Color.White };
         Controls.Add(toggle);
@@ -71,12 +71,14 @@ sealed class Dashboard : Form
             toggle.Text = filter.Enabled ? "Tạm dừng" : "Bật bộ lọc";
             toggle.BackColor = filter.Enabled ? Color.Teal : Color.SlateGray;
             state.Text = filter.Enabled ? "●  Đang lọc nút chuột trái" : "○  Đã tạm dừng";
-            tray.Text = "MouseFix  •  " + (filter.Enabled ? filter.Delay + " ms" : "Tạm dừng");
+            tray.Text = "ClickFix  •  " + (filter.Enabled ? filter.Delay + " ms" : "Tạm dừng");
         };
         toggle.Click += delegate { filter.Enabled = !filter.Enabled; refresh(); };
         try {
             int value;
-            if (File.Exists(settings) && int.TryParse(File.ReadAllText(settings),out value)
+            string source = File.Exists(settings) ? settings : Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MouseFix", "delay.txt");
+            if (File.Exists(source) && int.TryParse(File.ReadAllText(source),out value)
                 && value>=10 && value<=250) filter.Delay=value;
         } catch (IOException) {} catch (UnauthorizedAccessException) {}
         Caption("Ngưỡng lọc (ms)",26,110,235,13);
@@ -108,7 +110,7 @@ sealed class Dashboard : Form
         tray.Icon=Icon;
         tray.DoubleClick += delegate { RestoreWindow(); };
         var menu=new ContextMenuStrip();
-        menu.Items.Add("Mở MouseFix",null,delegate { RestoreWindow(); });
+        menu.Items.Add("Mở ClickFix",null,delegate { RestoreWindow(); });
         menu.Items.Add("Thoát",null,delegate { Close(); });
         tray.ContextMenuStrip=menu;
         refresh();
@@ -139,12 +141,12 @@ sealed class Dashboard : Form
     {
         Application.EnableVisualStyles();
         bool first;
-        using (var mutex=new Mutex(true,@"Local\MouseFix.Dashboard",out first))
+        using (var mutex=new Mutex(true,@"Local\ClickFix.Dashboard",out first))
         {
-            if (!first) { MessageBox.Show("MouseFix đang chạy. Hãy mở từ khay hệ thống."); return; }
-            foreach (var name in new[]{"MouseFix40","MouseFix100"})
+            if (!first) { MessageBox.Show("ClickFix đang chạy. Hãy mở từ khay hệ thống."); return; }
+            foreach (var name in new[]{"MouseFix","MouseFix40","MouseFix100"})
                 if (System.Diagnostics.Process.GetProcessesByName(name).Length>0) {
-                    MessageBox.Show("Hãy thoát " + name + " ở khay hệ thống rồi mở lại MouseFix.");
+                    MessageBox.Show("Hãy thoát " + name + " ở khay hệ thống rồi mở lại ClickFix.");
                     return;
                 }
             Application.Run(new Dashboard());
